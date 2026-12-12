@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>வாடகை மேலாண்மை மென்பொருள்</title>
+<style>
+:root{--blue:#174ea6;--bg:#f4f6fa;--ink:#172033;--muted:#667085;--line:#dfe4ec;--green:#137a46;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px "Noto Sans Tamil","Latha",Arial,sans-serif}
+header{background:#123b78;color:white;padding:22px max(18px,calc((100% - 1100px)/2))}
+header h1{margin:0 0 5px;font-size:24px}header p{margin:0;color:#dbe7ff}
+main{max-width:1100px;margin:20px auto;padding:0 14px 40px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.tab,button{border:0;border-radius:8px;padding:10px 14px;cursor:pointer;font-weight:600}
+.tab{background:#e5eaf2;color:#26354d}.tab.active,button.primary{background:var(--blue);color:white}
+button.secondary{background:#e8edf5;color:#26354d}button.green{background:var(--green);color:white}button.red{background:#fff0ef;color:var(--red)}
+.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px #152b4a0a}
+h2{font-size:19px;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+label{display:block;font-size:13px;color:#46536a;margin-bottom:5px}input,select,textarea{width:100%;padding:10px;border:1px solid #cbd3df;border-radius:8px;font:inherit;background:white;color:var(--ink)}
+textarea{min-height:90px;resize:vertical}.field{min-width:0}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}.stat{background:white;border:1px solid var(--line);border-radius:12px;padding:14px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:22px;margin-top:5px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:#526078;background:#f8f9fb}
+.tablewrap{overflow:auto}.muted{color:var(--muted);font-size:13px}.hidden{display:none!important}.pill{display:inline-block;padding:4px 8px;border-radius:20px;font-size:12px;background:#fff2d8;color:#8a5200}.pill.paid{background:#e6f6ed;color:#12683d}
+.notice{padding:11px 13px;background:#eef5ff;border-radius:9px;color:#25456f;font-size:13px;line-height:1.5}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.grid{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}header h1{font-size:20px}}
+@media print{body{background:white}header,.tabs,.noprint,button{display:none!important}main{max-width:none;margin:0;padding:0}.panel{box-shadow:none;border:0}.printonly{display:block!important}}
+</style>
+</head>
+<body>
+<header><h1>வாடகை மேலாண்மை மென்பொருள்</h1><p>Rent Management • WhatsApp • SMS • Payment Receipt</p></header>
+<main>
+<div class="tabs noprint">
+<button class="tab active" data-tab="dashboard">முகப்பு</button>
+<button class="tab" data-tab="tenants">வாடகைதாரர்கள்</button>
+<button class="tab" data-tab="payments">வாடகை / பணம்</button>
+<button class="tab" data-tab="messages">மெசேஜ் அனுப்பு</button>
+<button class="tab" data-tab="backup">Backup / அமைப்புகள்</button>
+</div>
+
+<section id="dashboard">
+<div class="cards">
+<div class="stat"><small>மொத்த வாடகைதாரர்கள்</small><strong id="sTenants">0</strong></div>
+<div class="stat"><small>இந்த மாதம் பெற வேண்டியது</small><strong id="sDue">₹0</strong></div>
+<div class="stat"><small>இந்த மாதம் பெற்றது</small><strong id="sPaid">₹0</strong></div>
+<div class="stat"><small>நிலுவைத் தொகை</small><strong id="sBalance">₹0</strong></div>
+</div>
+<div class="panel"><h2>வாடகை நிலவரம்</h2><div class="tablewrap"><table><thead><tr><th>வாடகைதாரர்</th><th>மாதம்</th><th>மொத்தம்</th><th>பெற்றது</th><th>நிலை</th></tr></thead><tbody id="dashRows"></tbody></table></div></div>
+</section>
+
+<section id="tenants" class="hidden">
+<div class="panel">
+<h2>புதிய வாடகைதாரர் / விவரம் திருத்தம்</h2>
+<input type="hidden" id="tenantId">
+<div class="grid">
+<div class="field"><label>வாடகைதாரர் / நிறுவனப் பெயர் *</label><input id="tName" placeholder="உதா: ABC Private Limited"></div>
+<div class="field"><label>தொலைபேசி எண் (WhatsApp / SMS)</label><input id="tPhone" placeholder="10 இலக்க எண்"></div>
+<div class="field"><label>மாத வாடகை (₹) *</label><input id="tRent" type="number" min="0" step="0.01" placeholder="50000"></div>
+<div class="field"><label>GST (%)</label><input id="tGst" type="number" min="0" step="0.01" value="18"></div>
+<div class="field"><label>வாடகை செலுத்த வேண்டிய தேதி</label><input id="tDue" type="number" min="1" max="31" value="5"></div>
+<div class="field"><label>சொத்து / இட விவரம்</label><input id="tProperty" placeholder="Godown / Shop"></div>
+</div>
+<div class="actions"><button class="primary" onclick="saveTenant()">சேமிக்கவும்</button><button class="secondary" onclick="clearTenant()">புதிய பதிவு</button></div>
+<p class="muted">GST இல்லை என்றால் GST 0 என உள்ளிடவும். தொலைபேசி எண்ணை நாட்டுக் குறியீட்டுடன் (+91) உள்ளிட்டால் WhatsApp-க்கு எளிதாகும்.</p>
+</div>
+<div class="panel"><h2>வாடகைதாரர் பட்டியல்</h2><div class="tablewrap"><table><thead><tr><th>பெயர்</th><th>தொலைபேசி</th><th>வாடகை</th><th>GST</th><th>செயல்</th></tr></thead><tbody id="tenantRows"></tbody></table></div></div>
+</section>
+
+<section id="payments" class="hidden">
+<div class="panel">
+<h2>வாடகை பதிவு / பணம் பெற்ற விவரம்</h2>
+<div class="grid">
+<div class="field"><label>வாடகைதாரர்</label><select id="pTenant"></select></div>
+<div class="field"><label>வாடகை மாதம்</label><input id="pMonth" type="month"></div>
+<div class="field"><label>வாடகைத் தொகை (₹)</label><input id="pRent" type="number" min="0" step="0.01"></div>
+<div class="field"><label>GST (₹)</label><input id="pGst" type="number" min="0" step="0.01"></div>
+<div class="field"><label>பெற்ற தொகை (₹)</label><input id="pPaid" type="number" min="0" step="0.01" value="0"></div>
+<div class="field"><label>பணம் பெற்ற தேதி</label><input id="pDate" type="date"></div>
+<div class="field"><label>பணம் செலுத்திய முறை</label><select id="pMode"><option>Bank Transfer</option><option>UPI</option><option>Cash</option><option>Cheque</option><option>Other</option></select></div>
+<div class="field"><label>Transaction / Reference No.</label><input id="pRef" placeholder="விருப்பம்"></div>
+</div>
+<div class="actions"><button class="primary" onclick="savePayment()">வாடகை / பணம் சேமிக்கவும்</button><button class="secondary" onclick="fillPayment()">தொகையை மீண்டும் கணக்கிடு</button></div>
+</div>
+<div class="panel"><h2>வாடகை மற்றும் பணம் பெற்ற பதிவுகள்</h2><div class="tablewrap"><table><thead><tr><th>பெயர் / மாதம்</th><th>வாடகை + GST</th><th>பெற்றது</th><th>நிலுவை</th><th>செயல்</th></tr></thead><tbody id="paymentRows"></tbody></table></div></div>
+</section>
+
+<section id="messages" class="hidden">
+<div class="panel">
+<h2>WhatsApp / SMS மெசேஜ்</h2>
+<div class="grid">
+<div class="field"><label>வாடகைதாரர்</label><select id="mTenant" onchange="buildMessage()"></select></div>
+<div class="field"><label>வாடகை மாதம்</label><input id="mMonth" type="month" onchange="buildMessage()"></div>
+<div class="field"><label>மெசேஜ் வகை</label><select id="mType" onchange="buildMessage()"><option value="due">வாடகை செலுத்த வேண்டிய நினைவூட்டல்</option><option value="paid">பணம் பெற்றதற்கான உறுதிப்படுத்தல்</option></select></div>
+<div class="field"><label>பெற்ற தொகை (₹) – Paid message-க்கு</label><input id="mAmount" type="number" min="0" oninput="buildMessage()"></div>
+<div class="field"><label>பணம் பெற்ற தேதி</label><input id="mDate" type="date" onchange="buildMessage()"></div>
+</div>
+<div class="field" style="margin-top:12px"><label>மெசேஜ் (அனுப்புவதற்கு முன் திருத்தலாம்)</label><textarea id="mText"></textarea></div>
+<div class="actions"><button class="green" onclick="sendWhatsApp()">WhatsApp திறக்கவும்</button><button class="primary" onclick="sendSMS()">SMS திறக்கவும்</button><button class="secondary" onclick="copyMessage()">மெசேஜ் Copy</button></div>
+<div class="notice" style="margin-top:12px">குறிப்பு: இந்த மென்பொருள் WhatsApp / SMS செய்தியை தயார் செய்து உங்கள் சாதனத்தில் அனுப்பும் திரையைத் திறக்கும். தானாக அனுப்பாது. நீங்கள் சரிபார்த்து Send அழுத்த வேண்டும். SMS அனுப்புவதற்கு SIM / SMS சேவை மற்றும் பொருத்தமான இணைக்கப்பட்ட சாதனம் தேவை.</div>
+</div>
+</section>
+
+<section id="backup" class="hidden">
+<div class="panel"><h2>அமைப்புகள்</h2>
+<div class="grid">
+<div class="field"><label>உரிமையாளர் பெயர்</label><input id="owner" value="R. UDAYAKUMAR"></div>
+<div class="field"><label>வணிக / சொத்து பெயர்</label><input id="business" placeholder="உதா: Godown Rent"></div>
+<div class="field"><label>உரிமையாளர் தொலைபேசி</label><input id="ownerPhone" placeholder="விருப்பம்"></div>
+</div>
+<div class="actions"><button class="primary" onclick="saveSettings()">அமைப்புகளை சேமி</button><button class="secondary" onclick="exportBackup()">Backup Download</button><button class="secondary" onclick="document.getElementById('restoreFile').click()">Backup Restore</button><input id="restoreFile" type="file" accept=".json,application/json" class="hidden" onchange="restoreBackup(event)"></div>
+<p class="muted">உங்கள் பதிவுகள் இந்த கணினியின் இந்த browser-ல் சேமிக்கப்படும். Browser data clear செய்தால் பதிவுகள் அழியலாம். அடிக்கடி Backup Download செய்து பாதுகாப்பாக வைத்துக்கொள்ளவும்.</p>
+</div>
+<div class="panel"><h2>தரவு பாதுகாப்பு / பயன்பாடு</h2><p>இந்த கோப்பு இணையமின்றியும் இயங்கும். பதிவுகள் உங்கள் கணினியில் மட்டுமே சேமிக்கப்படும். பல கணினிகளில் தானாக ஒத்திசைவு இல்லை.</p><p>மாத வாடகை, GST, பணம் பெற்ற தொகை, நிலுவை ஆகியவற்றை தனித்தனியாக பதிவு செய்யவும். GST வரி விகிதம் மற்றும் invoice தேவைகளை உங்கள் கணக்காளரிடம் உறுதிப்படுத்தவும்.</p></div>
+</section>
+
+<div id="receipt" class="panel hidden"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let db=JSON.parse(localStorage.getItem('rentManagerDB')||'{"tenants":[],"payments":[],"settings":{"owner":"R. UDAYAKUMAR","business":"","ownerPhone":""}}');
+function persist(){localStorage.setItem('rentManagerDB',JSON.stringify(db));render()}
+function money(n){return '₹'+(Number(n)||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function today(){return new Date().toISOString().slice(0,10)}
+function monthNow(){return new Date().toISOString().slice(0,7)}
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['dashboard','tenants','payments','messages','backup'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));if(b.dataset.tab==='messages')buildMessage()}));
+function saveTenant(){let id=$('tenantId').value,name=$('tName').value.trim(),rent=Number($('tRent').value);if(!name||!rent){alert('பெயர் மற்றும் வாடகைத் தொகையை உள்ளிடவும்.');return}let t={id:id||String(Date.now()),name,phone:$('tPhone').value.trim(),rent,gst:Number($('tGst').value)||0,due:Number($('tDue').value)||5,property:$('tProperty').value.trim()};let i=db.tenants.findIndex(x=>x.id===t.id);if(i>=0)db.tenants[i]=t;else db.tenants.push(t);clearTenant();persist();alert('வாடகைதாரர் விவரம் சேமிக்கப்பட்டது.')}
+function clearTenant(){['tenantId','tName','tPhone','tRent','tProperty'].forEach(x=>$(x).value='');$('tGst').value=18;$('tDue').value=5}
+function editTenant(id){let t=db.tenants.find(x=>x.id===id);if(!t)return;$('tenantId').value=t.id;$('tName').value=t.name;$('tPhone').value=t.phone;$('tRent').value=t.rent;$('tGst').value=t.gst;$('tDue').value=t.due;$('tProperty').value=t.property;window.scrollTo(0,0)}
+function deleteTenant(id){if(!confirm('இந்த வாடகைதாரரை நீக்கவா? அவரின் பணப் பதிவுகளும் நீக்கப்படும்.'))return;db.tenants=db.tenants.filter(x=>x.id!==id);db.payments=db.payments.filter(x=>x.tenantId!==id);persist()}
+function fillPayment(){let t=db.tenants.find(x=>x.id===$('pTenant').value);if(!t)return;$('pRent').value=t.rent;$('pGst').value=(t.rent*t.gst/100).toFixed(2)}
+function savePayment(){let t=db.tenants.find(x=>x.id===$('pTenant').value);if(!t){alert('முதலில் வாடகைதாரரைத் தேர்ந்தெடுக்கவும்.');return}let month=$('pMonth').value;if(!month){alert('வாடகை மாதத்தைத் தேர்ந்தெடுக்கவும்.');return}let p={id:String(Date.now()),tenantId:t.id,month,rent:Number($('pRent').value)||0,gst:Number($('pGst').value)||0,paid:Number($('pPaid').value)||0,date:$('pDate').value,mode:$('pMode').value,ref:$('pRef').value.trim()};let idx=db.payments.findIndex(x=>x.tenantId===t.id&&x.month===month);if(idx>=0){if(!confirm('இந்த மாதத்திற்கு ஏற்கனவே பதிவு உள்ளது. அதை மாற்றவா?'))return;p.id=db.payments[idx].id;db.payments[idx]=p}else db.payments.push(p);persist();alert('பதிவு சேமிக்கப்பட்டது.')}
+function render(){let m=monthNow(),ps=db.payments.filter(p=>p.month===m),due=0,paid=ps.reduce((a,p)=>a+p.paid,0);db.tenants.forEach(t=>{let p=ps.find(x=>x.tenantId===t.id);due+=p?(p.rent+p.gst):t.rent*(1+t.gst/100)});$('sTenants').textContent=db.tenants.length;$('sDue').textContent=money(due);$('sPaid').textContent=money(paid);$('sBalance').textContent=money(Math.max(0,due-paid));
+$('tenantRows').innerHTML=db.tenants.map(t=>`<tr><td>${safe(t.name)}<br><span class="muted">${safe(t.property)}</span></td><td>${safe(t.phone)}</td><td>${money(t.rent)}</td><td>${t.gst}%</td><td><button class="secondary" onclick="editTenant('${t.id}')">திருத்து</button> <button class="red" onclick="deleteTenant('${t.id}')">நீக்கு</button></td></tr>`).join('')||'<tr><td colspan="5">இன்னும் வாடகைதாரர்கள் சேர்க்கப்படவில்லை.</td></tr>';
+let opts=db.tenants.map(t=>`<option value="${t.id}">${safe(t.name)}</option>`).join('');['pTenant','mTenant'].forEach(id=>{let old=$(id).value;$(id).innerHTML=opts; if(db.tenants.some(t=>t.id===old))$(id).value=old});
+$('dashRows').innerHTML=db.tenants.map(t=>{let p=ps.find(x=>x.tenantId===t.id),total=p?p.rent+p.gst:t.rent*(1+t.gst/100),got=p?p.paid:0;return `<tr><td>${safe(t.name)}</td><td>${m}</td><td>${money(total)}</td><td>${money(got)}</td><td><span class="pill ${got>=total?'paid':''}">${got>=total?'செலுத்தப்பட்டது':'நிலுவை'}</span></td></tr>`}).join('')||'<tr><td colspan="5">பதிவுகள் இல்லை.</td></tr>';
+$('paymentRows').innerHTML=db.payments.slice().sort((a,b)=>b.month.localeCompare(a.month)).map(p=>{let t=db.tenants.find(x=>x.id===p.tenantId),total=p.rent+p.gst;return `<tr><td>${safe(t?.name||'நீக்கப்பட்டவர்')}<br>${p.month}</td><td>${money(total)}</td><td>${money(p.paid)}</td><td>${money(Math.max(0,total-p.paid))}</td><td><button class="secondary" onclick="showReceipt('${p.id}')">Receipt</button> <button class="red" onclick="deletePayment('${p.id}')">நீக்கு</button></td></tr>`}).join('')||'<tr><td colspan="5">பணம் பதிவு இல்லை.</td></tr>';
+if($('pMonth').value==='')$('pMonth').value=m;if($('pDate').value==='')$('pDate').value=today();if($('mMonth').value==='')$('mMonth').value=m;
+}
+function deletePayment(id){if(confirm('இந்த பணப் பதிவை நீக்கவா?')){db.payments=db.payments.filter(p=>p.id!==id);persist()}}
+function buildMessage(){let t=db.tenants.find(x=>x.id===$('mTenant').value);if(!t){$('mText').value='முதலில் வாடகைதாரரைச் சேர்க்கவும்.';return}let m=$('mMonth').value||monthNow(),p=db.payments.find(x=>x.tenantId===t.id&&x.month===m),rent=p?p.rent:t.rent,gst=p?p.gst:rent*t.gst/100,total=rent+gst,type=$('mType').value;let msg=type==='due'?`வணக்கம் ${t.name},\n\n${m} மாத வாடகை செலுத்த வேண்டியுள்ளது.\nவாடகை: ${money(rent)}\nGST: ${money(gst)}\nமொத்தம்: ${money(total)}\n\nதயவுசெய்து பணம் செலுத்தவும்.\n\nநன்றி,\n${db.settings.owner||'Landlord'}`:`வணக்கம் ${t.name},\n\n${m} மாத வாடகைத் தொகை பெற்றுக்கொள்ளப்பட்டது.\nபெற்ற தொகை: ${money(Number($('mAmount').value)||p?.paid||total)}\nபெற்ற தேதி: ${$('mDate').value||today()}\n\nநன்றி,\n${db.settings.owner||'Landlord'}`;$('mText').value=msg}
+function phoneNumber(){let t=db.tenants.find(x=>x.id===$('mTenant').value);let n=(t?.phone||'').replace(/[^\d]/g,'');if(n.length===10)n='91'+n;return n}
+function sendWhatsApp(){let n=phoneNumber();if(!n){alert('வாடகைதாரரின் தொலைபேசி எண்ணைச் சேர்க்கவும்.');return}window.open('https://wa.me/'+n+'?text='+encodeURIComponent($('mText').value),'_blank')}
+function sendSMS(){let n=phoneNumber();if(!n){alert('வாடகைதாரரின் தொலைபேசி எண்ணைச் சேர்க்கவும்.');return}location.href='sms:'+n+'?body='+encodeURIComponent($('mText').value)}
+async function copyMessage(){try{await navigator.clipboard.writeText($('mText').value);alert('மெசேஜ் Copy செய்யப்பட்டது.')}catch(e){$('mText').select();document.execCommand('copy');alert('மெசேஜ் Copy செய்யப்பட்டது.')}}
+function showReceipt(id){let p=db.payments.find(x=>x.id===id),t=db.tenants.find(x=>x.id===p.tenantId);if(!p||!t)return;let total=p.rent+p.gst;$('receipt').classList.remove('hidden');$('receipt').innerHTML=`<div style="text-align:center"><h2>${safe(db.settings.owner||'Landlord')}</h2><h3>வாடகை பணம் பெற்ற ரசீது / RENT RECEIPT</h3></div><p>ரசீது எண்: ${safe(p.id)}<br>தேதி: ${safe(p.date||'—')}</p><p>பெறப்பட்டது: <b>${safe(t.name)}</b><br>சொத்து: ${safe(t.property||'—')}<br>வாடகை மாதம்: ${safe(p.month)}</p><table><tr><th>விவரம்</th><th>தொகை</th></tr><tr><td>வாடகை</td><td>${money(p.rent)}</td></tr><tr><td>GST</td><td>${money(p.gst)}</td></tr><tr><th>மொத்தம்</th><th>${money(total)}</th></tr><tr><td>பெற்ற தொகை</td><td>${money(p.paid)}</td></tr><tr><td>நிலுவை</td><td>${money(Math.max(0,total-p.paid))}</td></tr></table><p>பணம் செலுத்திய முறை: ${safe(p.mode)}<br>Reference: ${safe(p.ref||'—')}</p><p style="text-align:right;margin-top:50px">உரிமையாளர் கையொப்பம்</p><div class="actions noprint"><button class="primary" onclick="window.print()">Print / PDF</button><button class="secondary" onclick="$('receipt').classList.add('hidden')">மூடு</button></div>`;$('receipt').scrollIntoView()}
+function saveSettings(){db.settings={owner:$('owner').value,business:$('business').value,ownerPhone:$('ownerPhone').value};persist();alert('அமைப்புகள் சேமிக்கப்பட்டன.')}
+function exportBackup(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Rent_Manager_Backup_'+today()+'.json';a.click();URL.revokeObjectURL(a.href)}
+function restoreBackup(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.tenants)||!Array.isArray(d.payments))throw 0;if(confirm('தற்போதைய பதிவுகளை Backup பதிவுகளால் மாற்றவா?')){db=d;persist();loadSettings();alert('Backup Restore செய்யப்பட்டது.')}}catch(x){alert('சரியான Backup கோப்பு அல்ல.')}};r.readAsText(f)}
+function loadSettings(){$('owner').value=db.settings?.owner||'R. UDAYAKUMAR';$('business').value=db.settings?.business||'';$('ownerPhone').value=db.settings?.ownerPhone||''}
+$('pTenant').addEventListener('change',fillPayment);$('mType').addEventListener('change',buildMessage);
+loadSettings();render();
+</script>
+</body></html>
